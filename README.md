@@ -5,7 +5,6 @@ Workplace-English spelling practice. Six units, typed one word at a time. Progre
 ## Run
 
 ```bash
-cd /agent/vocabulary-app
 npm install
 npm run dev
 ```
