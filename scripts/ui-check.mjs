@@ -40,7 +40,7 @@ const kept = (await page.getByTestId("slot-text-0").innerText()).replace(/\s/g, 
 if (kept !== "Wa") fail(`wrong submit cleared text: ${kept}`);
 if (await page.locator(".current-word").count()) fail("a large word is still floating above the blanks");
 const slotFont = await page.getByTestId("slot-text-0").evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
-if (slotFont < 18 || slotFont > 28) fail(`typed letters are not a normal size: ${slotFont}px`);
+if (slotFont < 30 || slotFont > 42) fail(`typed letters are not clearly larger: ${slotFont}px`);
 if ((await page.getByTestId("slot-0").getAttribute("data-wrong")) !== "true") fail("first slot was not marked wrong");
 const red = await page.getByTestId("line-0").evaluate((node) => getComputedStyle(node).backgroundColor);
 if (red !== "rgb(210, 75, 75)") fail(`expected red underline, got ${red}`);

@@ -431,7 +431,7 @@ button:focus-visible, select:focus-visible {
   padding: 0;
   cursor: pointer;
   flex: none;
-  font-size: 22px;
+  font-size: 36px;
 }
 
 .slot-text {
@@ -440,7 +440,7 @@ button:focus-visible, select:focus-visible {
   justify-content: center;
   width: 100%;
   min-height: 1.35em;
-  font-size: 22px;
+  font-size: 36px;
   line-height: 1.15;
   font-weight: 500;
   color: #141414;
@@ -637,7 +637,7 @@ kbd {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-unit { flex-direction: column; align-items: flex-start; }
   .practice-stage, .practice-foot { padding-left: 56px; padding-right: 56px; }
-  .slot, .slot-text { font-size: 20px; }
+  .slot, .slot-text { font-size: 30px; }
   .chinese { font-size: 18px; }
 }
 
