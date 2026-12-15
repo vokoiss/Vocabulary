@@ -16,6 +16,15 @@ function fail(message) {
   throw new Error(message);
 }
 
+async function putProgress(store) {
+  const response = await page.request.put("http://127.0.0.1:5173/api/progress", {
+    data: store,
+    headers: { "content-type": "application/json" },
+  });
+  if (!response.ok()) fail(`progress save failed: ${response.status()}`);
+}
+
+await putProgress({ version: 1, lastUnitId: null, route: { name: "outline" }, units: {} });
 await page.goto("http://127.0.0.1:5173/", { waitUntil: "networkidle" });
 await page.getByTestId("tab-outline").waitFor();
 await page.screenshot({ path: `${out}/01-outline.png`, fullPage: true });
@@ -108,7 +117,7 @@ await page.screenshot({ path: `${out}/10-narrow-outline.png`, fullPage: true });
 
 await page.setViewportSize({ width: 1440, height: 900 });
 const seeded = readFileSync("/tmp/vocab-retest.json", "utf8");
-await page.evaluate((json) => localStorage.setItem("vocabulary-desk-v1", json), seeded);
+await putProgress(JSON.parse(seeded));
 await page.reload({ waitUntil: "networkidle" });
 await page.getByTestId("progress").waitFor();
 const progress = (await page.getByTestId("progress").innerText()).replace(/\s+/g, " ");

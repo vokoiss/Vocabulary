@@ -1,148 +1,42 @@
 import { useSyncExternalStore } from "react";
 import { UNITS, unitById } from "../data/units.ts";
-import { createSession, reduce, summarize, type Action, type Session } from "./session.ts";
+import { createSession, reduce, type Action } from "./session.ts";
+import {
+  EMPTY_COUNTERS,
+  addCounters,
+  countersFrom,
+  emptyRecord,
+  freshStore,
+  parseStore,
+  type Counters,
+  type Route,
+  type Store,
+  type UnitRecord,
+} from "./store-shape.ts";
+
+export type { Counters, Route, Store, UnitRecord } from "./store-shape.ts";
 
 const KEY = "vocabulary-desk-v1";
 
-export type Counters = {
-  attempted: number;
-  correctOnFirstSubmit: number;
-  revealed: number;
-  skipped: number;
-};
+let state: Store = freshStore();
+let ready = false;
+let mode: "remote" | "local" = "local";
+let saving = false;
+let pending = false;
+const listeners = new Set<() => void>();
 
-export type UnitRecord = {
-  session: Session | null;
-  lifetime: Counters;
-};
-
-export type Route =
-  | { name: "outline" }
-  | { name: "path" }
-  | { name: "stats" }
-  | { name: "practice"; unitId: string };
-
-export type Store = {
-  version: 1;
-  lastUnitId: string | null;
-  route: Route;
-  units: Record<string, UnitRecord>;
-};
-
-const EMPTY_COUNTERS: Counters = {
-  attempted: 0,
-  correctOnFirstSubmit: 0,
-  revealed: 0,
-  skipped: 0,
-};
-
-function emptyRecord(): UnitRecord {
-  return { session: null, lifetime: { ...EMPTY_COUNTERS } };
-}
-
-function freshStore(): Store {
-  return { version: 1, lastUnitId: null, route: { name: "outline" }, units: {} };
-}
-
-function addCounters(left: Counters, right: Counters): Counters {
-  return {
-    attempted: left.attempted + right.attempted,
-    correctOnFirstSubmit: left.correctOnFirstSubmit + right.correctOnFirstSubmit,
-    revealed: left.revealed + right.revealed,
-    skipped: left.skipped + right.skipped,
-  };
-}
-
-function countersFrom(session: Session): Counters {
-  const sum = summarize(session);
-  return {
-    attempted: sum.attempted,
-    correctOnFirstSubmit: sum.correctOnFirstSubmit,
-    revealed: sum.revealed,
-    skipped: sum.skipped,
-  };
-}
-
-function readCounters(value: unknown): Counters {
-  const record = value && typeof value === "object" ? (value as Partial<Counters>) : {};
-  const num = (input: unknown) =>
-    typeof input === "number" && Number.isFinite(input) && input >= 0 ? Math.floor(input) : 0;
-  return {
-    attempted: num(record.attempted),
-    correctOnFirstSubmit: num(record.correctOnFirstSubmit),
-    revealed: num(record.revealed),
-    skipped: num(record.skipped),
-  };
-}
-
-function sessionMatches(session: Session, unitId: string): boolean {
-  const unit = UNITS.find((entry) => entry.id === unitId);
-  if (!unit || session.unitId !== unit.id) return false;
-  if (session.phase !== "main" && session.phase !== "retest" && session.phase !== "done") return false;
-  if (!session.items) return false;
-  for (const entry of unit.items) {
-    const runtime = session.items[entry.id];
-    if (!runtime) return false;
-    if (!Array.isArray(runtime.input) || runtime.input.length !== entry.words.length) return false;
-    if (!Array.isArray(runtime.wrong) || runtime.wrong.length !== entry.words.length) return false;
-  }
-  if (session.phase === "retest" && !Array.isArray(session.retestIds)) return false;
-  return true;
-}
-
-function readRoute(value: unknown): Route {
-  if (!value || typeof value !== "object") return { name: "outline" };
-  const route = value as { name?: string; unitId?: string };
-  if (route.name === "outline" || route.name === "path" || route.name === "stats") {
-    return { name: route.name };
-  }
-  if (route.name === "practice" && route.unitId && UNITS.some((unit) => unit.id === route.unitId)) {
-    return { name: "practice", unitId: route.unitId };
-  }
-  return { name: "outline" };
-}
-
-function load(): Store {
+function loadLocal(): Store {
   if (typeof localStorage === "undefined") return freshStore();
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return freshStore();
-    const parsed = JSON.parse(raw) as Partial<Store>;
-    const store = freshStore();
-    store.route = readRoute(parsed.route);
-    store.lastUnitId =
-      typeof parsed.lastUnitId === "string" && UNITS.some((unit) => unit.id === parsed.lastUnitId)
-        ? parsed.lastUnitId
-        : null;
-    const units = parsed.units && typeof parsed.units === "object" ? parsed.units : {};
-    for (const unit of UNITS) {
-      const record = (units as Record<string, UnitRecord>)[unit.id];
-      if (!record) continue;
-      const lifetime = readCounters(record.lifetime);
-      const session =
-        record.session && sessionMatches(record.session, unit.id) ? record.session : null;
-      if (!session && lifetime.attempted + lifetime.revealed + lifetime.skipped + lifetime.correctOnFirstSubmit === 0) {
-        continue;
-      }
-      store.units[unit.id] = { session, lifetime };
-    }
-    if (store.route.name === "practice") {
-      const unit = unitById(store.route.unitId);
-      const record = store.units[unit.id] ?? emptyRecord();
-      if (!record.session) {
-        store.units[unit.id] = { ...record, session: createSession(unit) };
-      }
-    }
-    return store;
+    return parseStore(JSON.parse(raw));
   } catch {
     return freshStore();
   }
 }
 
-let state: Store = load();
-const listeners = new Set<() => void>();
-
-function persist() {
+function writeLocal() {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -151,10 +45,72 @@ function persist() {
   }
 }
 
-function emit() {
-  persist();
+async function flushRemote() {
+  if (saving) return;
+  saving = true;
+  try {
+    while (pending) {
+      pending = false;
+      const body = JSON.stringify(state);
+      const response = await fetch("/api/progress", {
+        method: "PUT",
+        cache: "no-store",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body,
+      });
+      if (!response.ok) break;
+    }
+  } catch {
+    // The next edit tries again. localStorage stays the offline fallback only.
+  } finally {
+    saving = false;
+    if (pending) void flushRemote();
+  }
+}
+
+function persist() {
+  if (mode === "remote") {
+    pending = true;
+    void flushRemote();
+    return;
+  }
+  writeLocal();
+}
+
+function notify() {
   for (const listener of listeners) listener();
 }
+
+function emit() {
+  persist();
+  notify();
+}
+
+async function boot() {
+  try {
+    const response = await fetch("/api/progress", {
+      cache: "no-store",
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) {
+      mode = "remote";
+      state = parseStore(await response.json());
+      ready = true;
+      notify();
+      return;
+    }
+  } catch {
+    // No progress server: keep this browser's local copy.
+  }
+  mode = "local";
+  state = loadLocal();
+  ready = true;
+  notify();
+}
+
+if (typeof window !== "undefined") void boot();
+else ready = true;
 
 export function getState(): Store {
   return state;
@@ -167,6 +123,14 @@ export function subscribe(listener: () => void): () => void {
 
 export function useStore(): Store {
   return useSyncExternalStore(subscribe, getState, getState);
+}
+
+export function useReady(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => ready,
+    () => true,
+  );
 }
 
 function update(recipe: (store: Store) => Store) {
