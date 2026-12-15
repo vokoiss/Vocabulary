@@ -404,7 +404,7 @@ button:focus-visible, select:focus-visible {
   display: block;
   width: 2px;
   height: 1.05em;
-  margin: 0 0 0.08em 1px;
+  margin-left: 1px;
   background: var(--purple);
   flex: none;
   animation: blink 1.05s steps(1) infinite;
@@ -418,14 +418,16 @@ button:focus-visible, select:focus-visible {
 .slots {
   display: flex;
   gap: 18px;
-  align-items: flex-end;
+  align-items: center;
   margin-top: 2px;
 }
 
 .slot {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.7em;
   border: none;
   background: transparent;
   padding: 0;
@@ -435,24 +437,39 @@ button:focus-visible, select:focus-visible {
 }
 
 .slot-text {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: flex-end;
-  min-height: 1.35em;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.7em;
   font-size: 22px;
-  line-height: 1.15;
+  line-height: 1;
   font-weight: 500;
   color: #141414;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
+}
+
+.slot-letters {
+  background: #fff;
+  padding: 0 0.12em;
 }
 
 .slot-text.bad { color: var(--red); }
 .slot-text.good { color: var(--green); }
 
 .slot-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
   height: 2px;
+  margin: 0;
   border-radius: 1px;
-  margin-top: 4px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .slot-line.idle {

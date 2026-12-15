@@ -180,7 +180,7 @@ export function Practice({ unitId }: { unitId: string }) {
                   onClick={() => dispatchPractice(unitId, { type: "focus-word", index })}
                 >
                   <span className={tone ? `slot-text ${tone}` : "slot-text"} data-testid={`slot-text-${index}`}>
-                    {value}
+                    {value && <span className="slot-letters">{value}</span>}
                     {active && !session.success && <span className="caret" />}
                   </span>
                   <span className={`slot-line ${line}`} data-testid={`line-${index}`} />
