@@ -72,13 +72,12 @@ const textBox = await page.getByTestId("slot-text-0").locator(".slot-letters").b
 const lineBox = await page.getByTestId("line-0").boundingBox();
 const slotBox = await page.getByTestId("slot-0").boundingBox();
 if (!textBox || !lineBox || !slotBox) fail("missing slot geometry");
-const textMidY = textBox.y + textBox.height / 2;
-const lineMidY = lineBox.y + lineBox.height / 2;
-if (Math.abs(textMidY - lineMidY) > 4) fail(`letters are not centered on the line: ${textMidY} vs ${lineMidY}`);
-if (textBox.y + textBox.height < lineBox.y) fail("letters are above the line");
+if (textBox.y + textBox.height > lineBox.y) fail("letters overlap the underline");
+const gap = lineBox.y - (textBox.y + textBox.height);
+if (gap > 16) fail(`letters are too far above the line: ${gap}px`);
 const textMidX = textBox.x + textBox.width / 2;
 const lineMidX = lineBox.x + lineBox.width / 2;
-if (Math.abs(textMidX - lineMidX) > 4) fail(`word is not centered on its underline: ${textMidX} vs ${lineMidX}`);
+if (Math.abs(textMidX - lineMidX) > 4) fail(`word is not centered over its underline: ${textMidX} vs ${lineMidX}`);
 const copies = await page.locator(".typing").getByText("Each", { exact: true }).count();
 if (copies !== 1) fail(`typed word is shown ${copies} times`);
 const activeLine = await page.getByTestId("line-1").evaluate((node) => getComputedStyle(node).backgroundColor);
