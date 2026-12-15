@@ -123,7 +123,6 @@ export function Practice({ unitId }: { unitId: string }) {
   const runtime = session.items[item.id];
   if (!runtime) return null;
   const cursor = Math.min(Math.max(runtime.cursor, 0), item.words.length - 1);
-  const typed = runtime.input[cursor] ?? "";
   const message = messageFor(session, runtime);
   const total = session.phase === "retest" ? session.retestIds.length : unit.items.length;
   const position = session.index + 1;
@@ -161,19 +160,13 @@ export function Practice({ unitId }: { unitId: string }) {
         </div>
 
         <div className="typing">
-          <div
-            className={runtime.wrong[cursor] ? "current-word bad" : session.success ? "current-word good" : "current-word"}
-            data-testid="current-word"
-          >
-            {typed}
-            {!session.success && <span className="caret" />}
-          </div>
           <div className="slots">
             {item.words.map((word, index) => {
               const wrong = runtime.wrong[index] ?? false;
               const active = index === cursor;
-              const showSmall = !active && (index < cursor || (wrong && (runtime.input[index]?.length ?? 0) > 0));
+              const value = runtime.input[index] ?? "";
               const line = session.success ? "good" : wrong ? "bad" : active ? "active" : "idle";
+              const tone = session.success ? "good" : wrong ? "bad" : "";
               return (
                 <button
                   key={`${item.id}-${index}`}
@@ -182,12 +175,13 @@ export function Practice({ unitId }: { unitId: string }) {
                   data-testid={`slot-${index}`}
                   data-active={active ? "true" : "false"}
                   data-wrong={wrong ? "true" : "false"}
-                  style={{ width: `${Math.max(word.length, 2) * 0.68 + 0.85}em` }}
+                  style={{ minWidth: `${Math.max(word.length, value.length, 2) * 0.68 + 0.85}em` }}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => dispatchPractice(unitId, { type: "focus-word", index })}
                 >
-                  <span className={wrong ? "slot-text bad" : "slot-text"} data-testid={`slot-text-${index}`}>
-                    {showSmall ? runtime.input[index] : ""}
+                  <span className={tone ? `slot-text ${tone}` : "slot-text"} data-testid={`slot-text-${index}`}>
+                    {value}
+                    {active && !session.success && <span className="caret" />}
                   </span>
                   <span className={`slot-line ${line}`} data-testid={`line-${index}`} />
                 </button>

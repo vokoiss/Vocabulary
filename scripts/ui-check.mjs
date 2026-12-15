@@ -36,8 +36,11 @@ await page.screenshot({ path: `${out}/04-practice.png` });
 await page.keyboard.type("Wa");
 await page.keyboard.press("Enter");
 await page.getByTestId("error").waitFor();
-const kept = (await page.getByTestId("current-word").innerText()).replace(/\s/g, "");
+const kept = (await page.getByTestId("slot-text-0").innerText()).replace(/\s/g, "");
 if (kept !== "Wa") fail(`wrong submit cleared text: ${kept}`);
+if (await page.locator(".current-word").count()) fail("a large word is still floating above the blanks");
+const slotFont = await page.getByTestId("slot-text-0").evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+if (slotFont < 18 || slotFont > 28) fail(`typed letters are not a normal size: ${slotFont}px`);
 if ((await page.getByTestId("slot-0").getAttribute("data-wrong")) !== "true") fail("first slot was not marked wrong");
 const red = await page.getByTestId("line-0").evaluate((node) => getComputedStyle(node).backgroundColor);
 if (red !== "rgb(210, 75, 75)") fail(`expected red underline, got ${red}`);
@@ -56,7 +59,7 @@ await page.waitForFunction(
 await page.keyboard.type("Each");
 await page.keyboard.press("Space");
 if ((await page.getByTestId("slot-1").getAttribute("data-active")) !== "true") fail("space did not move to the next word");
-if ((await page.getByTestId("slot-text-0").innerText()).trim() !== "Each") fail("completed word was not kept above its underline");
+if ((await page.getByTestId("slot-text-0").innerText()).trim() !== "Each") fail("completed word was not kept on its underline");
 
 await page.keyboard.press("Control+;");
 await page.getByTestId("answer").waitFor();
@@ -65,11 +68,16 @@ if (!answerText.includes("Each action item needs an owner by Friday.")) fail(`an
 const answerBox = await page.getByTestId("answer").boundingBox();
 const chineseBox = await page.getByTestId("chinese").boundingBox();
 if (!answerBox || !chineseBox || answerBox.y >= chineseBox.y) fail("answer is not above the Chinese sentence");
-const wordBox = await page.getByTestId("current-word").boundingBox();
+const textBox = await page.getByTestId("slot-text-0").boundingBox();
+const lineBox = await page.getByTestId("line-0").boundingBox();
 const slotBox = await page.getByTestId("slot-0").boundingBox();
-if (!wordBox || !slotBox || Math.abs(wordBox.x - slotBox.x) > 2) {
-  fail(`word and slots are not left-aligned: ${wordBox?.x} vs ${slotBox?.x}`);
-}
+if (!textBox || !lineBox || !slotBox) fail("missing slot geometry");
+if (textBox.y + textBox.height > lineBox.y + 2) fail("letters are not sitting on the underline");
+if (Math.abs(textBox.x - slotBox.x) > 2) fail("letters are not in their blank");
+const copies = await page.locator(".typing").getByText("Each", { exact: true }).count();
+if (copies !== 1) fail(`typed word is shown ${copies} times`);
+const activeLine = await page.getByTestId("line-1").evaluate((node) => getComputedStyle(node).backgroundColor);
+if (activeLine !== "rgb(124, 92, 252)") fail(`expected purple active underline, got ${activeLine}`);
 await page.screenshot({ path: `${out}/06-reveal.png` });
 
 await page.reload({ waitUntil: "networkidle" });

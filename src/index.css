@@ -393,34 +393,18 @@ button:focus-visible, select:focus-visible {
 .msg.info { color: #6d63b2; }
 
 .typing {
-  margin-top: 28px;
+  margin-top: 36px;
   max-width: 100%;
   overflow-x: auto;
   width: fit-content;
   padding-bottom: 6px;
 }
 
-.current-word {
-  min-height: 64px;
-  display: flex;
-  align-items: flex-end;
-  font-size: 60px;
-  line-height: 0.95;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  color: #141414;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.current-word.bad { color: var(--red); }
-.current-word.good { color: var(--green); }
-
 .caret {
   display: block;
   width: 2px;
-  height: 0.78em;
-  margin: 0 0 0.06em 2px;
+  height: 1.05em;
+  margin: 0 0 0.08em 1px;
   background: var(--purple);
   flex: none;
   animation: blink 1.05s steps(1) infinite;
@@ -441,26 +425,29 @@ button:focus-visible, select:focus-visible {
 .slot {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
   flex: none;
-  font-size: 16px;
+  font-size: 22px;
 }
 
 .slot-text {
-  height: 18px;
-  font-size: 14px;
-  line-height: 18px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 1.35em;
+  font-size: 22px;
+  line-height: 1.15;
   font-weight: 500;
-  color: #222;
+  color: #141414;
   text-align: left;
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .slot-text.bad { color: var(--red); }
+.slot-text.good { color: var(--green); }
 
 .slot-line {
   height: 2px;
@@ -646,8 +633,8 @@ kbd {
   .shell { padding: 20px 18px 48px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-unit { flex-direction: column; align-items: flex-start; }
-  .current-word { font-size: 48px; min-height: 52px; }
   .practice-stage, .practice-foot { padding-left: 56px; padding-right: 56px; }
+  .slot, .slot-text { font-size: 20px; }
   .chinese { font-size: 18px; }
 }
 
